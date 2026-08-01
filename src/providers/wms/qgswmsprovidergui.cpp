@@ -76,7 +76,8 @@ class QgsXyzSourceWidgetProvider : public QgsProviderSourceWidgetProvider
         return false;
 
       const QVariantMap parts = QgsProviderRegistry::instance()->decodeUri( u"wms"_s, layer->source() );
-      if ( parts.value( u"type"_s ).toString() != "xyz"_L1 )
+      const QString type = parts.value( u"type"_s ).toString();
+      if ( type != "xyz"_L1 && type != "mbtiles"_L1 )
         return false;
 
       return true;
@@ -87,7 +88,8 @@ class QgsXyzSourceWidgetProvider : public QgsProviderSourceWidgetProvider
         return nullptr;
 
       const QVariantMap parts = QgsProviderRegistry::instance()->decodeUri( u"wms"_s, layer->source() );
-      if ( parts.value( u"type"_s ).toString() != "xyz"_L1 )
+      const QString type = parts.value( u"type"_s ).toString();
+      if ( type != "xyz"_L1 && type != "mbtiles"_L1 )
         return nullptr;
 
       return new QgsXyzSourceWidget( parent );
