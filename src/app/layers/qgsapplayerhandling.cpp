@@ -1109,9 +1109,25 @@ QList<QgsVectorLayer *> QgsAppLayerHandling::addVectorLayer( const QString &uri,
   return addLayerPrivate<QgsVectorLayer>( Qgis::LayerType::Vector, uri, baseName, !provider.isEmpty() ? provider : "ogr"_L1, true, addToLegend );
 }
 
+QString QgsAppLayerHandling::resolveRasterProviderKey( const QString &uri, const QString &defaultProviderKey )
+{
+  if ( !QgsProviderRegistry::instance()->shouldDeferUriForOtherProviders( uri, defaultProviderKey ) )
+    return defaultProviderKey;
+
+  const QList<QgsProviderRegistry::ProviderCandidateDetails> candidates = QgsProviderRegistry::instance()->preferredProvidersForUri( uri );
+  for ( const QgsProviderRegistry::ProviderCandidateDetails &candidate : candidates )
+  {
+    if ( candidate.layerTypes().contains( Qgis::LayerType::Raster ) )
+      return candidate.metadata()->key();
+  }
+
+  return defaultProviderKey;
+}
+
 QList<QgsRasterLayer *> QgsAppLayerHandling::addRasterLayer( const QString &uri, const QString &baseName, const QString &provider, bool addToLegend )
 {
-  return addLayerPrivate<QgsRasterLayer>( Qgis::LayerType::Raster, uri, baseName, !provider.isEmpty() ? provider : "gdal"_L1, true, addToLegend );
+  const QString providerKey = !provider.isEmpty() ? provider : resolveRasterProviderKey( uri, "gdal"_L1 );
+  return addLayerPrivate<QgsRasterLayer>( Qgis::LayerType::Raster, uri, baseName, providerKey, true, addToLegend );
 }
 
 QList<QgsMeshLayer *> QgsAppLayerHandling::addMeshLayer( const QString &uri, const QString &baseName, const QString &provider, bool addToLegend )
@@ -1174,7 +1190,8 @@ QList<QgsMapLayer *> QgsAppLayerHandling::addGdalRasterLayers( const QStringList
 
       // try to create the layer
       cursorOverride.reset();
-      const QList<QgsRasterLayer *> layersList { addLayerPrivate<QgsRasterLayer>( Qgis::LayerType::Raster, uri, layerName, u"gdal"_s, showWarningOnInvalid ) };
+      const QString providerKey = resolveRasterProviderKey( uri, u"gdal"_s );
+      const QList<QgsRasterLayer *> layersList { addLayerPrivate<QgsRasterLayer>( Qgis::LayerType::Raster, uri, layerName, providerKey, showWarningOnInvalid ) };
 
       // loop and cast
       for ( QgsRasterLayer *layer : std::as_const( layersList ) )

@@ -250,6 +250,16 @@ class APP_EXPORT QgsAppLayerHandling
     static QList<T *> addLayerPrivate( Qgis::LayerType type, const QString &uri, const QString &baseName, const QString &providerKey, bool guiWarnings = true, bool addToLegend = true );
 
     /**
+     * Returns the provider key which should be used to open a raster \a uri, given a
+     * \a defaultProviderKey to fall back to (usually "gdal").
+     *
+     * If another registered provider has claimed higher priority for this uri (e.g. the
+     * WMS provider for local ".mbtiles" raster tile sets), that provider's key is returned
+     * instead of \a defaultProviderKey.
+     */
+    static QString resolveRasterProviderKey( const QString &uri, const QString &defaultProviderKey );
+
+    /**
      * Post processes a single added \a layer, applying any default behavior which should
      * happen to newly added layers.
      *
